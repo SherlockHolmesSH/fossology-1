@@ -1,0 +1,13 @@
+{# SPDX-FileCopyrightText: © 2014-2015 Siemens AG
+
+   SPDX-License-Identifier: FSFAP
+#}
+function refreshBulkHistory(callbacksuccess) {
+  $.ajax({
+    url: "{{ baseuri }}?mod=bulk-history&upload={{ uploadId }}&item={{ itemId }}{{ bulkHistoryOptions }}",
+    success: function(data) {
+      $('#bulkHistoryTable').html(data);
+      callbacksuccess(data);
+    }
+  });
+}

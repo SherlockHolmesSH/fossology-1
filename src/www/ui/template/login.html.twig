@@ -1,0 +1,19 @@
+{# SPDX-FileCopyrightText: © 2014-2015 Siemens AG
+
+   SPDX-License-Identifier: FSFAP
+#}
+{% extends "include/base.html.twig" %}
+
+{% block content %}
+    {% if userInactive %}
+      {{ 'User is inactive'|trans }}<br/><br/>
+    {% elseif loginFailure %}
+      {{ 'The combination of user name and password was not found.'|trans }}<br/><br/>
+    {% endif %}
+    {% include "components/login-form.html.twig" with {
+      'referrer': referrer, 'protocol': protocol, 'authUrl': authUrl,
+      'userName': userName, 'providerExist': providerExist,
+      'loginProvider': loginProvider} only %}
+    <script src="scripts/togglePasswords.js" type="text/javascript"></script>
+{% endblock %}
+

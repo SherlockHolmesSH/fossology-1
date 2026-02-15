@@ -1,0 +1,155 @@
+{# SPDX-FileCopyrightText: © 2014-2018 Siemens AG
+
+   SPDX-License-Identifier: FSFAP
+#}
+tableColumns = [
+  {"sTitle": "{{ "Upload Name and Description"|trans }}", "sClass": "left"},
+  {"sTitle": "{{ "Action"|trans }}", "sClass": "center", "bSortable": false, "bSearchable": false},
+  {"sTitle": "{{ "Status"|trans }}", "sClass": "center", "bSortable": false, "bSearchable": false},
+  {"sTitle": "{{ "Comment"|trans }}", "sClass": "center cc", "bSortable": false, "bSearchable": false, "mRender": function(data) {
+    if (data && data.length > 40) {
+      return '<span class="comment-tooltip" title="' + data.replace(/"/g, '&quot;') + '">' + 
+             data.substring(0, 40) + '...</span>';
+    }
+    return data || '';
+  }},
+  {"sTitle": "{{ "Main licenses"|trans }}", "sClass": "center", "bSearchable": false, "bSortable": false},
+  {"sTitle": "{{ "Upload Date"|trans }}", "sClass": "center", "sType": "string", "bSearchable": false},
+  {"sTitle": "{{ "Assigned to"|trans }}", "sClass": "center", "bSearchable": false}
+];
+
+function truncateComments() {
+  $('#browsetbl tbody tr').each(function() {
+    var commentCell = $(this).find('td:nth-child(4)');
+    var originalText = commentCell.text();
+    
+    var commentText = originalText;
+    var idPrefixMatch = originalText.match(/^\d+,\d+,\s*/);
+    
+    if (idPrefixMatch) {
+      commentText = originalText.substring(idPrefixMatch[0].length);
+    }
+
+    if (commentText && commentText !== '') {
+      if (commentText.length > 40) {
+        commentCell.html('<span data-toggle="tooltip" data-placement="top" title="' + 
+          commentText.replace(/"/g, '&quot;') + '">' + 
+          commentText.substring(0, 40) + '...</span>');
+      } else {
+        commentCell.text(commentText);
+      }
+    } else {
+      commentCell.text('');
+    }
+  });
+
+  $('[data-toggle="tooltip"]').tooltip();
+}
+
+tableSorting = [
+  [5, "desc"],
+  [0, "asc"],
+  [6, "desc"]
+];
+
+var folder = {{ folder }};
+var browseTable;
+
+dataTableConfig =
+    {
+      "bServerSide": true,
+      "sAjaxSource": "?mod=browse-processPost",
+      "fnServerData": function (sSource, aoData, fnCallback) {
+          aoData.push({"name": "folder", "value": folder});
+          aoData.push({"name": "show", "value": "{{ show }}"});
+        aoData.push({"name": "assigneeSelected", "value": assigneeSelected});
+        aoData.push({"name": "statusSelected", "value": statusSelected});
+        $.getJSON(sSource, aoData, fnCallback).fail(failed);
+      },
+      "sPaginationType": "listbox",
+      "aoColumns": tableColumns,
+      "aaSorting": tableSorting,
+      "iDisplayLength": 50,
+      "bProcessing": true,
+      "bStateSave": true,
+      "bRetrieve": true,
+      "fnDrawCallback": function() {
+        truncateComments();
+      }
+    };
+
+function createBrowseTable() {
+  var otable = $('#browsetbl').DataTable(dataTableConfig);
+  truncateComments();
+  return otable;
+}
+
+$(document).ready(function() {
+  browseTable = createBrowseTable();
+  $('.clickable-folder').click(function(event){
+    folder = $(this).attr('data-folder');
+    browseTable.draw();
+    $('#current-folder').text($(this).text());
+    $('#browse-upload-all').val(folder);
+    return false;
+  });
+  $('#browse-upload-all').button().change(function ( event ){
+    $('#browse-upload-all-label').removeClass("ui-state-focus ui-state-hover ui-state-active");
+    var wholeFolder = $(this).prop('checked');
+    if(wholeFolder) {
+      $('#wholeFolder').switchClass('browse-upload-all-off','browse-upload-all-on');
+      $('#markedUpload').switchClass('browse-upload-all-on','browse-upload-all-off');
+    } else {
+      $('#wholeFolder').switchClass('browse-upload-all-on','browse-upload-all-off');
+      $('#markedUpload').switchClass('browse-upload-all-off','browse-upload-all-on');
+    }
+  });
+  $('#browse-upload-all-label').removeClass("ui-state-focus ui-state-hover ui-state-active");
+  $("#searchFolderTree").on('keyup',function(){
+    var folderName = $(this).val().toLowerCase();
+    $("#tree li").each(function(){
+      if ($(this).text().toLowerCase().search(folderName) > -1) {
+        $(this).show();
+      } else {
+        $(this).hide();
+      }
+    });
+  })
+});
+
+$('#nav-hider').click(function() {
+  $('#nav-cell').hide('slow');
+  $('#nav-shower').show('slow');
+  $('#nav-shower').removeAttr('hidden');
+});
+$('#nav-shower').click(function() {
+  $('#nav-shower').hide('slow');
+  $('#nav-cell').show('slow');
+});
+
+function removeMainLicense(uploadId,licenseId) {
+  if(confirm("{{'Remove this license from the main license list?'|trans}}"))
+  {
+    $.getJSON("?mod=conclude-license&do=removeMainLicense&upload=" + uploadId + "&licenseId=" + licenseId)
+      .done(function (data) {
+        var table = createBrowseTable();
+        table.draw(false);
+      })
+      .fail(failed);
+  }
+}
+
+$('.multi-upload-agent').click( function() {
+  $('#mod').val( $(this).attr('name') );
+  return true;
+});
+
+$(function() {
+  $("#tree").treeview({
+    collapsed: false,
+    animated: "fast",
+    control: "#sidetreecontrol",
+    persist: "cookie",
+    cookieId: "fossology_treeview"
+    });
+  });

@@ -1,0 +1,15 @@
+{# SPDX-FileCopyrightText: © 2017 Siemens AG
+
+   SPDX-License-Identifier: FSFAP
+#}
+
+$('#{{ riskSelectId }}').on('change', function() {
+    $(this).attr('class', 'riskLevelBackgroud'+$(this).val());
+});
+$('#{{ riskSelectId }} option').each( function() {
+    $(this).attr("class", 'riskLevelBackgroud'+$(this).val());
+});
+
+$(document).ready(function() {
+    $('#{{ riskSelectId }}').trigger('change');
+});
